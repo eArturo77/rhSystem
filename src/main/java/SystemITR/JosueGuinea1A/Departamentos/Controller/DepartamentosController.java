@@ -18,40 +18,66 @@ import java.util.Map;
 @RequestMapping("/api/departamento")
 public class DepartamentosController {
 
-    @Autowired
-    private DepartamentosService service;
+
+    public DepartamentosController(DepartamentosService service) {
+        this.service = service;
+    }
+
+    private final DepartamentosService service;
 
     @PostMapping
-    public ResponseEntity<ApiResponse<DepartamentosDTO>> nuevoDepartamento(@Valid @RequestBody DepartamentosDTO json){
-        try{
+    public ResponseEntity<ApiResponse<DepartamentosDTO>> nuevoDepartamento(@Valid @RequestBody DepartamentosDTO json) {
+        try {
             //Creamos un objeto DTO porque el service.insertarDatos retornará un objeto de tipo DepartamentosDTO
             DepartamentosDTO objDTO = service.insertarDatos(json);
-            if (objDTO == null){
-                ApiResponse respuesta = new ApiResponse(false,"No se pudo completar el proceso de inserción", json);
+            if (objDTO == null) {
+                ApiResponse respuesta = new ApiResponse(false, "No se pudo completar el proceso de inserción", json);
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(respuesta);
             }
             ApiResponse respuesta = new ApiResponse(true, "Dato ingresado exitosamente", objDTO);
             return ResponseEntity.ok(respuesta);
-        }catch (Exception e){
+        } catch (Exception e) {
             e.printStackTrace();
-            ApiResponse<DepartamentosDTO> respuesta = new ApiResponse<>(false, "Error critico"+ e.getMessage(), null);
+            ApiResponse<DepartamentosDTO> respuesta = new ApiResponse<>(false, "Error critico" + e.getMessage(), null);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
         }
     }
 
     @GetMapping
-    public ResponseEntity<List<DepartamentosDTO>> obtenerDepartamentos(){
-        try{
+    public ResponseEntity<ApiResponse<List<DepartamentosDTO>>> obtenerDepartamentos() {
+        try {
             List<DepartamentosDTO> listaDTO = service.listarTodos();
-            if (listaDTO == null || listaDTO.isEmpty()){
-                ResponseEntity.badRequest().body(Map.of(
-                        "status", "No hay departamentos registrados"
-                ));
+            if (listaDTO == null || listaDTO.isEmpty()) {
+               ApiResponse<List<DepartamentosDTO>> respuestaExitosa = new ApiResponse<>(true,"Proceso completado",listaDTO);
+               return ResponseEntity.ok(respuestaExitosa);
             }
-            return ResponseEntity.ok(listaDTO);
-        }catch (Exception e){
+            ApiResponse<List<DepartamentosDTO>> respuestaNoData = new ApiResponse<>(true,"No hay datos para mostrar",null);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(respuestaNoData);
+        } catch (Exception e) {
             log.info("No hay departamentos registrados");
-            throw new RuntimeException("No hay datos");
+            e.printStackTrace();
+            ApiResponse<DepartamentosDTO> respuestaError = new ApiResponse<>(false,"No se pudo obtener los datos" , null);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuestaError);
+        }
+
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<DepartamentosDTO>> obtenerDepartamentosPorId(@PathVariable Long id) {
+        try {
+            DepartamentosDTO dto = service.buscarDepartamento(id);
+            if (dto != null) {
+            //Armar la respuesta utilizando ApiResponse
+                ApiResponse<DepartamentosDTO> respuestaExitosa = new ApiResponse<>(true,"Dato encontrado Exitosamente",dto);
+                return ResponseEntity.ok(respuestaExitosa);
+            }
+            ApiResponse<DepartamentosDTO> noEncontrado = new ApiResponse<>(false,"Datos no encontrados",null);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(noEncontrado);
+        } catch (Exception e) {
+            log.info("No hay departamentos registrados");
+            e.printStackTrace();
+            ApiResponse<DepartamentosDTO> respuestaError = new ApiResponse<>(false,"No se pudo tener informacion con el id" + id , null);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuestaError);
         }
     }
 }
