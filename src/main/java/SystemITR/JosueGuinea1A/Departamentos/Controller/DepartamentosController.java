@@ -31,12 +31,15 @@ public class DepartamentosController {
             //Creamos un objeto DTO porque el service.insertarDatos retornará un objeto de tipo DepartamentosDTO
             DepartamentosDTO objDTO = service.insertarDatos(json);
             if (objDTO == null) {
+                log.warn("intento de inserción fallido: " + json);
                 ApiResponse respuesta = new ApiResponse(false, "No se pudo completar el proceso de inserción", json);
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(respuesta);
             }
+            log.info("Nuevos datos de departamento ingresados: " + objDTO);
             ApiResponse respuesta = new ApiResponse(true, "Dato ingresado exitosamente", objDTO);
             return ResponseEntity.ok(respuesta);
         } catch (Exception e) {
+            log.error("Error cirtico consulte con el administrador");
             e.printStackTrace();
             ApiResponse<DepartamentosDTO> respuesta = new ApiResponse<>(false, "Error critico" + e.getMessage(), null);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuesta);
@@ -56,7 +59,7 @@ public class DepartamentosController {
         } catch (Exception e) {
             log.info("No hay departamentos registrados");
             e.printStackTrace();
-            ApiResponse<DepartamentosDTO> respuestaError = new ApiResponse<>(false,"No se pudo obtener los datos" , null);
+            ApiResponse<List<DepartamentosDTO>> respuestaError = new ApiResponse<>(false,"No se pudo obtener los datos" , null);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuestaError);
         }
 
@@ -77,6 +80,49 @@ public class DepartamentosController {
             log.info("No hay departamentos registrados");
             e.printStackTrace();
             ApiResponse<DepartamentosDTO> respuestaError = new ApiResponse<>(false,"No se pudo tener informacion con el id" + id , null);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuestaError);
+        }
+    }
+    @DeleteMapping("/{id}")
+    public  ResponseEntity<ApiResponse<DepartamentosDTO>> eliminarDepartamentos (@PathVariable Long id) {
+        try {
+            boolean respuesta = service.eliminarInfo(id);
+            if (respuesta) {
+                ApiResponse<DepartamentosDTO> respuestaExitosa = new ApiResponse<>(true,"Dato con ID"+id+" eliminado exitosamente " , null);
+                return ResponseEntity.status(HttpStatus.NO_CONTENT).body(respuestaExitosa);
+
+            }
+            //Las siguientes lineas se ejecutaran solo si la eliminacion no se pudo completar
+            ApiResponse<DepartamentosDTO> respuestaNoRealizado = new ApiResponse<>(false,"El proceso de eliminación no se pudo completar" , null);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(respuestaNoRealizado);
+
+        } catch (Exception e) {
+            //log es un mensaje que queda registrado en el historial del servidor
+            log.error("Error critico, consulte con el administrador");
+            e.printStackTrace();
+            ApiResponse<DepartamentosDTO> respuestaError = new ApiResponse<>(false,"Error inesperado, consulte con el administrador para solucionar el problema" , null);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuestaError);
+
+        }
+
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<DepartamentosDTO>> actualizarDepartamento(@PathVariable Long id, @Valid @RequestBody DepartamentosDTO dto
+    )
+    {
+        try {
+            DepartamentosDTO objdto = service.actualizarInfo(id,dto);
+            if (objdto == null) {
+                ApiResponse<DepartamentosDTO> respuestanoRealizada = new ApiResponse<>(false, "No se pudo completar el proceso de acutlizacion", null);
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(respuestanoRealizada);
+            }
+        }
+        catch (Exception e) {
+            //log es un mensaje que queda registrado en el historial del servidor
+            log.error("Error critico, consulte con el administrador");
+            e.printStackTrace();
+            ApiResponse<DepartamentosDTO> respuestaError = new ApiResponse<>(false,"Error inesperado, consulte con el administrador para solucionar el problema" , null);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(respuestaError);
         }
     }
